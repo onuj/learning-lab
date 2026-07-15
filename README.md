@@ -52,7 +52,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 ## Quick start
 
 ```bash
-git clone https://github.com/onuj/Learn.git
+git clone https://github.com/onuj/learn.git
 cd Learn/LLM-UDY/AI-ENG-CORE
 
 uv sync
