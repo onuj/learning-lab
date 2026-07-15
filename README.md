@@ -1,0 +1,142 @@
+# Learn
+
+A private learning workspace for **LLM engineering** — adapted from [Ed Donner's Udemy LLM Engineering course](https://github.com/ed-donner/llm_engineering) to run locally on Apple Silicon (MPS), NVIDIA (CUDA), or CPU, without Google Colab.
+
+The active project lives under `LLM-UDY/AI-ENG-CORE/`. It includes course exercises as runnable Python scripts, line-by-line documentation, local tooling, and a reproducible `uv`-managed Python environment.
+
+## Repository structure
+
+```
+Learn/
+└── LLM-UDY/
+    ├── AI-ENG-CORE/     # Main workspace — course code, docs, dependencies
+    ├── AI-ENG-AGNT/     # Reserved for future agent-focused work
+    └── AI-ENG-PROD/     # Reserved for future production-oriented work
+```
+
+### AI-ENG-CORE layout
+
+| Path | Purpose |
+|------|---------|
+| `code/week3/` | Hugging Face pipelines, tokenizers, local model loading, speech-to-text |
+| `code/week4/` | LLM-assisted Python → C++/Rust porting, Gradio UIs, system introspection |
+| `code/week5/` | RAG chatbots, LangChain, Chroma vector store, embeddings |
+| `code-docs/` | Beginner-friendly line-by-line guides for every script in `code/` |
+| `local_helpers/` | Small utilities (e.g. auto-detect `cuda` / `mps` / `cpu`) |
+| `scripts/` | Setup and health-check scripts |
+| `pyproject.toml` / `uv.lock` | Locked dependencies via [uv](https://docs.astral.sh/uv/) |
+
+## What you will practice
+
+| Week | Topics | Representative scripts |
+|------|--------|------------------------|
+| **3** | Transformers, sentiment/NER/summarization, tokenizers, quantized local LLMs, Whisper ASR | `week3_2-huggingface.py`, `week3_3-nn.py`, `week3_4-deepdive.py`, `week3_5-aud2txt.py` |
+| **4** | Multi-provider APIs, Ollama, Python → C++/Rust via LLMs, Gradio porting UIs | `week4_3-cpp.py`, `week4_4-cpp-open.py`, `week4_5-rust-open.py` |
+| **5** | Keyword RAG, LangChain documents/chunking, local embeddings, Chroma, t-SNE visualization | `week5_1-simple.py`, `week5_2-langchain.py` |
+
+Each script has a matching guide under `code-docs/` (same week folder and basename, `.md` instead of `.py`).
+
+## Prerequisites
+
+- **Python 3.11+** (project targets 3.12)
+- **[uv](https://docs.astral.sh/uv/getting-started/installation/)** — package and environment manager used throughout the course
+- **[Cursor](https://cursor.com)** or VS Code with Python extensions (recommended)
+- **Optional:** API keys for cloud models; **Ollama** for local open-weight models; **Xcode CLT** / `clang++` for C++ exercises; **Rust toolchain** for Rust exercises
+
+Install uv (macOS / Linux):
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+## Quick start
+
+```bash
+git clone https://github.com/onuj/Learn.git
+cd Learn/LLM-UDY/AI-ENG-CORE
+
+uv sync
+cp .env.example .env    # add keys as needed for each exercise
+uv run python scripts/check_setup.py
+```
+
+Activate the virtual environment (optional):
+
+```bash
+source .venv/bin/activate
+```
+
+Run a script from its week directory when paths are relative (e.g. `knowledge-base/`):
+
+```bash
+cd code/week5
+uv run python week5_1-simple.py
+```
+
+## Environment variables
+
+Copy `.env.example` to `.env` and set only what an exercise requires:
+
+| Variable | Used for |
+|----------|----------|
+| `OPENAI_API_KEY` | GPT chat, embeddings (optional if using local models) |
+| `ANTHROPIC_API_KEY` | Claude API (week 4 cloud porting) |
+| `GOOGLE_API_KEY` | Gemini API (week 4) |
+| `GROQ_API_KEY` | Groq-hosted models |
+| `HF_TOKEN` | Gated Hugging Face models (e.g. Llama) |
+
+Ollama-only and local Hugging Face embedding exercises do not require cloud API keys.
+
+## Key dependencies
+
+Managed in `pyproject.toml` and installed via `uv sync`:
+
+- **PyTorch** — local inference with MPS/CUDA/CPU
+- **Transformers / Diffusers / Datasets** — Hugging Face ecosystem
+- **OpenAI SDK** — cloud and Ollama-compatible APIs
+- **LangChain + Chroma + sentence-transformers** — RAG pipeline (week 5)
+- **Gradio** — chat and code-porting UIs
+- **tiktoken, plotly, scikit-learn** — token counting and embedding visualization
+
+Add a package the same way as the upstream course:
+
+```bash
+uv add package-name
+uv run python your_script.py
+```
+
+## Local helpers
+
+- **`local_helpers.device.get_device()`** — returns `"cuda"`, `"mps"`, or `"cpu"` for PyTorch
+- **`LOCAL_TRANSLATIONS.md`** — Colab/CUDA → local/MPS adaptation notes
+- **`NOTES.md`** — personal reference on model types, APIs, and LLM concepts
+
+## Course references
+
+- Official course repo: [ed-donner/llm_engineering](https://github.com/ed-donner/llm_engineering)
+- Setup guide: [SETUP-new.md](https://github.com/ed-donner/llm_engineering/blob/main/setup/SETUP-new.md)
+- FAQ: [edwarddonner.com/faq](https://edwarddonner.com/faq/)
+
+## What is not committed
+
+The following are excluded via `.gitignore` and must be recreated locally:
+
+- `.env` (secrets)
+- `.venv/` (Python environment — run `uv sync`)
+- `vector_db/` (Chroma index — regenerated by `week5_2-langchain.py`)
+- `__pycache__/`, compiled binaries, generated media artifacts
+
+## Documentation convention
+
+For every Python file under `code/`, a corresponding markdown guide lives in `code-docs/` with:
+
+1. A plain-English summary of what the script teaches
+2. Line-by-line (or block-by-block) explanations
+3. Suggestions for common modifications
+4. Links for deeper learning
+
+See `.cursor/rules/code-docs.mdc` for the authoring standard used in this repo.
+
+## License and attribution
+
+Course structure and exercises follow Ed Donner's LLM Engineering curriculum. This repository is a personal adaptation for local development and study.
