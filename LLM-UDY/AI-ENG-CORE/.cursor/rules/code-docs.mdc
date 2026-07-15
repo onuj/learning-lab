@@ -1,0 +1,33 @@
+---
+description: Maintain 1:1 beginner-friendly line-by-line docs for code/*.py in code-docs/
+globs: code/**/*.py
+alwaysApply: false
+---
+
+# Code documentation (code-docs)
+
+For every Python file under `code/`, maintain a matching markdown file under `code-docs/` with the **same relative path and basename** (e.g. `code/week3/week3_3-nn.py` → `code-docs/week3/week3_3-nn.md`).
+
+## When to create or update
+
+- Creating a new `code/*.py` file → create the corresponding `code-docs/*.md`.
+- Editing a `code/*.py` file → update the corresponding doc so it stays in sync.
+
+## Doc structure (required)
+
+1. Title with source path link
+2. Big-picture summary (what the script teaches, in plain English)
+3. **Line-by-line** (or logical block-by-block) sections covering:
+   - **What** the line does
+   - **Why** it exists
+   - **To change things** — what to modify for common variations
+4. End with a **Quick glossary** for AI/LLM terms used
+
+## Audience and tone
+
+Write for someone **brand new to AI/LLMs**. Avoid assuming ML background. Explain jargon on first use. Use tables for comparisons when helpful.
+
+## Do not
+
+- Skip docs for new Python files in `code/`
+- Write docs that only restate code without explaining purpose or alternatives

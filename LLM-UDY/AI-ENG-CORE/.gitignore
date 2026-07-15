@@ -1,0 +1,29 @@
+# Environment and secrets
+.env
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Models and data (often large)
+models/
+data/
+vector_db/
+*.pt
+*.bin
+*.safetensors
+
+# Compiled binaries (week4 porting exercises)
+code/week4/main
