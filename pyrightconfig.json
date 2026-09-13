@@ -1,0 +1,12 @@
+{
+  "venvPath": "LLM-UDY/AI-ENG-CORE",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "executionEnvironments": [
+    {
+      "root": "LLM-UDY/AI-ENG-CORE/code/week5",
+      "pythonVersion": "3.12",
+      "extraPaths": ["."]
+    }
+  ]
+}
