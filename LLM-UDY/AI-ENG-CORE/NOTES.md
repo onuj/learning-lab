@@ -166,3 +166,13 @@ Why it works surprisingly well: most weights don't need full precision to preser
 **Multi-model** = using **different models** in one workflow—not the same thing. Example: Whisper transcribes audio → Claude summarizes the text. That's model orchestration, not what "multi-modal" means.
 
 **Audio → text** (e.g. `aud2txt`) is a single modality conversion. It becomes multi-modal when one system accepts text, audio, and images together in the same request.
+
+# Temperature
+
+Temperature in a LLM context refers to the control of how diverse the output is. A temperature of 0 means that the output should be predictable. Higher temperature for more variety in answers.
+
+Example:
+
+- `temperature = 0` means that the token with the highest probabiolity will always be selected.
+- `temperature = 1` usually means that a token with 10% probability should be picked 10% of the time.
+

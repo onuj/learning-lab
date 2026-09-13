@@ -20,3 +20,5 @@ code/week3/*.wav
 code/week3/*.mp3
 
 GO-UDY/diagrams/*
+
+.vscode/*
