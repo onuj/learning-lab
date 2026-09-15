@@ -1,6 +1,6 @@
-'''
+"""
 Variables and Simple Data Types
-'''
+"""
 
 # Python always keeps track of the current value of a variable
 message = "Hello Python World!"
@@ -18,7 +18,7 @@ print(full_name)
 
 # Stupid whitespace
 current_language = "python "
-print(current_language.rstrip()) # removes the trailing whitespace TEMPORARILY
+print(current_language.rstrip())  # removes the trailing whitespace TEMPORARILY
 
 # Remove whitespace permanently
 current_language = current_language.rstrip()

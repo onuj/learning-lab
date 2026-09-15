@@ -1,14 +1,14 @@
-'''
+"""
 if statements
-'''
+"""
 
 # Example if statement
-games_completed = ['Persona 3', 'Persona 4', 'Persona 5']
-game = 'Persona 1'
+games_completed = ["Persona 3", "Persona 4", "Persona 5"]
+game = "Persona 1"
 if game not in games_completed:
     print(f"You have not beatned {game} yet. Go back to the roots!")
 
-recent_game = 'Persona 5'
+recent_game = "Persona 5"
 if recent_game in games_completed:
     print(f"You have beaten {recent_game}! You are up to date with Persona series!")
 
@@ -33,8 +33,15 @@ else:
 print(f"Your admission cost is ${price}.")
 
 # Using multiple lists
-available_toppings = ['mushrooms', 'olives', 'green peppers', 'pepperoni', 'pineapple', 'extra cheese']
-requested_toppings = ['pepperoni', 'sausage', 'extra cheese']
+available_toppings = [
+    "mushrooms",
+    "olives",
+    "green peppers",
+    "pepperoni",
+    "pineapple",
+    "extra cheese",
+]
+requested_toppings = ["pepperoni", "sausage", "extra cheese"]
 
 for requested_topping in requested_toppings:
     if requested_topping in available_toppings:

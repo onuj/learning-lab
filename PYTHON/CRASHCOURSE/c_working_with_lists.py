@@ -1,9 +1,9 @@
-'''
+"""
 Working with Lists
-'''
+"""
 
-# Slice 
-martial_arts = ['Judo', 'Brazilian Jiu-Jitsu', 'Wrestling', 'Boxing', 'Muay Thai']
+# Slice
+martial_arts = ["Judo", "Brazilian Jiu-Jitsu", "Wrestling", "Boxing", "Muay Thai"]
 
 # WRONG WAY
 # for martial_art in martial_arts:
