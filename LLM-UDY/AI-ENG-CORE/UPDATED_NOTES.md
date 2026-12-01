@@ -397,6 +397,24 @@ Gradio is just a thin browser UI around that loop: edit Python, pick a model, Co
 
 `exec()` on a Python string is fine for *your* demo snippets. Never `exec` untrusted model output as Python.
 
+# Vector Embeddings and Encoder LLMs
+
+## Auto-Encoding vs Auto-Regressive LLMs
+
+Auto-regressive LLMs predict a future token from the past, one token at a time. Auto-encoding LLMs produce output based on the full input. 
+
+## Auto-Encoding LLMs
+
+More technically, applications for auto-encoding LLMs can include Sentiment Analysis and classification. It is also used to calculate "Vector Embeddings", representing an input as a list of numbers (hence, a vector).
+
+These vectors mathematically represent the 'meaning' of an input. Represent an 'understanding' of the inputs, where similar inputs are closer to each other. When you add or subtract vectors, it represents movement between the vectors. And so let's say the word 'king' was represented as a number at some point in the vector. And from that starting point 'king', by moving vectors to a number that represented man, subtract it, then move again where vector adds woman, it maps to an another point in the vector. And if you looked at the closest point at that vector space, the closest point would be the word 'queen'.
+
+## The Big Idea Behind RAG
+
+When a user prompts chat with a question, it gets sent to the encoding LLM to vectorize the string. We also have a vector in the database that has the information we have/know. For example, the database has the ticket information (how much a ticket costs to go to NH, etc.) but also the vectors associated with that information. This is called a vector datastore.
+
+Then the vectors from the vector database is retrieved and compared with the vectorized data from the user prompted question. After finding the nearest/most relevant vectors, it gets translated back to string and given to the auto-regression LLM, which provides it the understanding of the question, not the actual answers or anything, then predicts the token to give back to the user.
+
 # RAG (Retrieval-Augmented Generation)
 
 A plain LLM does **not** know your private files. **RAG** = fetch relevant documents first, then generate an answer using them. Classic in-context learning, done on every question.
@@ -471,6 +489,23 @@ Each LangChain **`Document`** is `page_content` (text) + **metadata** (`source` 
 
 **t-SNE** squashes 384-D vectors to 2D/3D for a scatter plot. Exploratory only—distances are not exact. Useful to see whether `employees` vs `products` vs `contracts` separate in embedding space.
 
+## Encoder/Embedding Models
+
+The encoder model turns text into a vector embedding and then stores it in a vector database like Chroma. Popular encoders include OpenAI text embedding, Gemini embedding, Hugging Face all-MiniLM-L6-v2. Popular vector stores include Chroma, Qdrant, FAISS (in-memory), Pinecone, or even mainstream databases like Postgres.
+
+# LangChain
+
+LangChain provides a common framework for interfacing with many LLMs.
+
+## Pros
+
+- Simplifies the creation of apps using LLMs (AI assistants, RAG, summarization, etc.)
+- Significant adoption in enterprise
+
+## Cons
+
+- As APIs for LLMs have matured, converged and simplified, the need for a unifying framework like LangChain has decreased. Like OpenAI endpoints standard used by many LLMs.
+
 # Local LLM Loop (Putting It Together)
 
 Replicating ChatGPT on your machine is four steps:
@@ -481,4 +516,3 @@ Replicating ChatGPT on your machine is four steps:
 4. **Tokens → new text** — `model.generate()` (or a cloud/Ollama `chat.completions.create`).
 
 Company bots add a fifth step **before** the LLM: **retrieve** private chunks and paste them into the system prompt. That is RAG, not training.
-)
