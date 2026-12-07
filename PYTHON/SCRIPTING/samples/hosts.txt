@@ -1,0 +1,9 @@
+# production web tier
+web-1.example.com
+WEB-2.example.com
+web-1.example.com
+
+  api-1.example.com  
+# databases
+db-1.example.com
+api-1.example.com

@@ -1,0 +1,13 @@
+hostname,ip,env,role,cpu,memory_gb,owner
+web-1,10.0.1.11,prod,web,4,16,Web Team
+web-2,10.0.1.12,prod,web,4,16,Web Team
+web-3,10.0.1.13,prod ,web,4,16,Web Team
+api-1,10.0.2.21,prod,api,8,32,"Platform, Core"
+api-2,10.0.2.22,prod,api,8,32,"Platform, Core"
+db-1,10.0.3.31,prod,db,16,128,Data
+db-2,10.0.3.32,prod,db,16,128,Data
+cache-1,10.0.4.41,prod,cache,4,,Data
+web-s1,10.1.1.11,staging,web,2,8,Web Team
+api-s1,10.1.2.21,staging,api,4,16,"Platform, Core"
+db-s1,10.1.3.31,staging,db,8,64,Data
+build-1,10.2.0.5,dev,ci,8,32,"Platform, Core"

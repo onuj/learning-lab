@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders
+  namespace: prod
+spec:
+  replicas: 3
+  template:
+    spec:
+      containers:
+        - name: orders
+          image: registry.example.com/orders:1.14.2
+        - name: proxy
+          image: nginx
+        - name: log-shipper
+          image: fluent/fluent-bit:latest
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders
+  namespace: prod
+spec:
+  ports:
+    - port: 80
+      targetPort: 8080
