@@ -1,6 +1,6 @@
 # Colab → local translations (Ed Donner courses)
 
-Quick reference when porting notebook cells from Google Colab or course repos tuned for CUDA/Linux.
+Quick reference for porting notebook cells from Google Colab or course repos tuned for CUDA/Linux.
 
 ## Package installs
 
@@ -9,7 +9,7 @@ Quick reference when porting notebook cells from Google Colab or course repos tu
 | `!pip install openai` | `uv add openai` |
 | `!pip install -q torch` | Already in `pyproject.toml`; or `uv add torch` |
 
-Run code with `uv run python script.py` or pick the `.venv` kernel in Jupyter. You do not need `source .venv/bin/activate`.
+Run code with `uv run python script.py`. You do not need `source .venv/bin/activate`.
 
 ## Device selection (CUDA vs MPS)
 
@@ -46,8 +46,8 @@ else:
 
 | Colab | Local |
 |-------|-------|
-| `/content/` | Project folder, e.g. `data/` or `notebooks/` |
-| Upload widget | Put files in `data/` and read with normal paths |
+| `/content/` | A folder in the project, e.g. next to the script |
+| Upload widget | Put files next to the script and read with normal paths |
 | `from google.colab import files` | Remove; use local paths |
 
 ## Secrets
@@ -72,12 +72,10 @@ ollama run llama3.2
 
 Python client is already included (`ollama` package).
 
-## When course deps are heavier
+## Adding packages
 
-The full [llm_engineering](https://github.com/ed-donner/llm_engineering) repo has many more packages (langchain, chromadb, gradio, etc.). Add them as you need:
+The dependencies for weeks 3 to 5 are already in `pyproject.toml`. When a later exercise needs something new:
 
 ```bash
-uv add langchain langchain-openai chromadb gradio
+uv add package-name
 ```
-
-Or copy `pyproject.toml` / `uv.lock` from that repo and run `uv sync` (Ed Donner's FAQ describes this).

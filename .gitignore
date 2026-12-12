@@ -1,24 +1,25 @@
-# OS
+# OS and editors
 .DS_Store
+.vscode/
+.idea/
 
 # Secrets (never commit)
 .env
 **/.env
 
-# Python environments & caches
+# Python environments and caches
 .venv/
 **/.venv/
 __pycache__/
-**/__pycache__/
 *.py[cod]
 
-# Generated / local artifacts
+# Generated artifacts
 **/vector_db/
-code/week4/main
-code/week3/*.png
-code/week3/*.wav
-code/week3/*.mp3
+LLM-UDY/AI-ENG-CORE/code/week3/*.png
+LLM-UDY/AI-ENG-CORE/code/week3/*.wav
+LLM-UDY/AI-ENG-CORE/code/week3/*.mp3
+LLM-UDY/AI-ENG-CORE/code/week4/main
 
-GO-UDY/diagrams/*
-
-.vscode/*
+# Go
+GO-UDY/diagrams/
+GO-UDY/**/main
