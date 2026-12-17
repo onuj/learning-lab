@@ -9,3 +9,25 @@
           - docker.io
           - jq
         state: present
+        update_cache: true
+        cache_valid_time: 3600
+    - name: Check if reboot needed
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_file
+    - name: Reboot if needed
+      ansible.builtin.reboot:
+      when: reboot_file.stat.exists
+    - name: Run Keycloak
+      community.docker.docker_container:
+        name: keycloak
+        image: quay.io/keycloak/keycloak:26.8.3
+        command: start-dev
+        env:
+          KC_BOOTSTRAP_ADMIN_USERNAME: admin
+          KC_BOOTSTRAP_ADMIN_PASSWORD: "{{ keycloak_admin_password }}"
+        ports:
+          - "127.0.0.1:8080:8080"
+        restart_policy: unless-stopped
+        state: started
+      no_log: true
