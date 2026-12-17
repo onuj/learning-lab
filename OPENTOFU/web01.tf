@@ -5,7 +5,7 @@ resource "proxmox_virtual_environment_vm" "web01" {
   stop_on_destroy = true
 
   clone {
-    vm_id = 9000
+    vm_id = 9001
   }
 
   agent {
@@ -14,7 +14,7 @@ resource "proxmox_virtual_environment_vm" "web01" {
 
   cpu {
     cores = 2
-    type  = "x86-64-v2-AES"
+    type  = "x86-64-v3"
   }
 
   memory {
