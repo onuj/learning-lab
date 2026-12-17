@@ -1,0 +1,9 @@
+stages:
+  - check
+
+hello:
+  stage: check
+  image: alpine:latest
+  script:
+    - echo "Running on $(hostname)"
+    - cat /etc/os-release
