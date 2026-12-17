@@ -1,9 +1,13 @@
 stages:
   - check
 
-hello:
+tofu-validate:
   stage: check
-  image: alpine:latest
+  image:
+    name: ghcr.io/opentofu/opentofu:1.13
+    entrypoint: [""]
   script:
-    - echo "Running on $(hostname)"
-    - cat /etc/os-release
+    - cd OPENTOFU
+    - tofu fmt -check -diff
+    - tofu init -backend=false
+    - tofu validate
