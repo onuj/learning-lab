@@ -34,7 +34,7 @@ resource "proxmox_virtual_environment_vm" "web01" {
   initialization {
     ip_config {
       ipv4 {
-        address = var.vm_address
+          address = var.vm_address
         gateway = var.vm_gateway
       }
     }
