@@ -3,21 +3,32 @@
   hosts: web
   become: true
   tasks:
+    - name: Add Docker repository
+      ansible.builtin.yum_repository:
+        name: docker-ce-stable
+        description: Docker CE Stable
+        baseurl: https://download.docker.com/linux/rhel/$releasever/$basearch/stable
+        gpgkey: https://download.docker.com/linux/rhel/gpg
+        gpgcheck: true
     - name: Install Docker
-      ansible.builtin.apt:
+      ansible.builtin.dnf:
         name: 
-          - docker.io
+          - docker-ce
           - jq
         state: present
-        update_cache: true
-        cache_valid_time: 3600
+    - name: Start Docker and enable it at boot
+      ansible.builtin.systemd_service:
+        name: docker
+        state: started
+        enabled: true
     - name: Check if reboot needed
-      ansible.builtin.stat:
-        path: /var/run/reboot-required
-      register: reboot_file
+      ansible.builtin.command: dnf needs-restarting -r
+      register: reboot_check
+      changed_when: false
+      failed_when: reboot_check.rc not in [0,1]
     - name: Reboot if needed
       ansible.builtin.reboot:
-      when: reboot_file.stat.exists
+      when: reboot_check.rc == 1
     - name: Run Keycloak
       community.docker.docker_container:
         name: keycloak
