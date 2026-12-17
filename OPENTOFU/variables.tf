@@ -22,3 +22,8 @@ variable "ssh_public_key_file" {
   type        = string
   description = "Path to the SSH public key to install"
 }
+
+variable "gitlab_vm_address" {
+  type        = string
+  description = "IP for GitLab"
+}
