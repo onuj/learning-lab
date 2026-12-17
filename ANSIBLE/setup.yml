@@ -1,0 +1,11 @@
+---
+- name: Set up web servers
+  hosts: web
+  become: true
+  tasks:
+    - name: Install Docker
+      ansible.builtin.apt:
+        name: 
+          - docker.io
+          - jq
+        state: present
