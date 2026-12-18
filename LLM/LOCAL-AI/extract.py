@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 
 import requests
 
@@ -24,13 +25,21 @@ body = {
     "chat_template_kwargs": {"enable_thinking": False},
 }
 
-response = requests.post(
-    URL, headers={"Authorization": f"Bearer {KEY}"}, json=body, timeout=60
-)
-print("Status:", response.status_code)
-response.raise_for_status()
+try:
+    response = requests.post(
+        URL, headers={"Authorization": f"Bearer {KEY}"}, json=body, timeout=10
+    )
+    response.raise_for_status()
+except requests.exceptions.HTTPError:
+    sys.exit(f"The server refused the request: {response.status_code}")
+except requests.exceptions.RequestException as error:
+    sys.exit(f"Could not reach the server: {type(error).__name__}")
 
 reply = response.json()["choices"][0]["message"]["content"]
-data = json.loads(reply)
+try:
+    data = json.loads(reply)
+except json.JSONDecodeError:
+    sys.exit(f"The model did not return JSON: {reply[:80]}")
+
 print("Event:", data["event"])
 print("Date:", data["date"])
