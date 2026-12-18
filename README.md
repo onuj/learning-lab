@@ -11,7 +11,8 @@ If you are a recruiter or a hiring manager, this page is written for you. It exp
 | [`OPENTOFU/`](OPENTOFU/) | Infrastructure as code: creating virtual machines on Proxmox from files | Active |
 | [`ANSIBLE/`](ANSIBLE/) | Configuration management: setting up what runs on those machines | Active |
 | [`.gitlab-ci.yml`](.gitlab-ci.yml) | CI/CD: a pipeline on my own GitLab server that checks every push | Active |
-| [`LLM-UDY/`](LLM-UDY/AI-ENG-CORE/) | LLM engineering: Hugging Face models, running open-weight models locally, using LLMs to port code, and RAG chatbots | Most developed |
+| [`LLM/LOCAL-AI/`](LLM/LOCAL-AI/) | Calling a self-hosted model through its API: tokens, temperature, system messages, structured output | Active |
+| [`LLM/`](LLM/AI-ENG-CORE/) | LLM engineering: Hugging Face models, running open-weight models locally, using LLMs to port code, and RAG chatbots | Most developed |
 | [`PYTHON/`](PYTHON/) | Python fundamentals, plus sample data for ops-style scripting practice | In progress |
 
 ## Where to look first
@@ -28,18 +29,18 @@ These three work together in my home lab. Two commands rebuild a working server 
 
 ### LLM engineering
 
-1. **RAG chatbot** in [`LLM-UDY/AI-ENG-CORE/code/week5/`](LLM-UDY/AI-ENG-CORE/code/week5/). It answers questions about a fictional company from a markdown knowledge base. [`ingest.py`](LLM-UDY/AI-ENG-CORE/code/week5/implementation/ingest.py) chunks and embeds the documents into a Chroma vector store, [`answer.py`](LLM-UDY/AI-ENG-CORE/code/week5/implementation/answer.py) retrieves context and calls the model, and [`app.py`](LLM-UDY/AI-ENG-CORE/code/week5/app.py) is a Gradio UI that shows the answer next to the retrieved sources.
-2. **Python to C++/Rust porting tool** in [`LLM-UDY/AI-ENG-CORE/code/week4/`](LLM-UDY/AI-ENG-CORE/code/week4/). It sends Python code and a report of the local machine to an LLM, compiles the C++ or Rust it returns, and compares the output and run time against the original. It works with cloud models and with local models through Ollama.
-3. **My notes** in [`LLM-UDY/AI-ENG-CORE/NOTES.md`](LLM-UDY/AI-ENG-CORE/NOTES.md). This is my own reference on how LLMs work: tokenization, context windows, quantization, embeddings, RAG, and more. It is the best view of how I think through a new subject.
+1. **RAG chatbot** in [`LLM/AI-ENG-CORE/code/week5/`](LLM/AI-ENG-CORE/code/week5/). It answers questions about a fictional company from a markdown knowledge base. [`ingest.py`](LLM/AI-ENG-CORE/code/week5/implementation/ingest.py) chunks and embeds the documents into a Chroma vector store, [`answer.py`](LLM/AI-ENG-CORE/code/week5/implementation/answer.py) retrieves context and calls the model, and [`app.py`](LLM/AI-ENG-CORE/code/week5/app.py) is a Gradio UI that shows the answer next to the retrieved sources.
+2. **Python to C++/Rust porting tool** in [`LLM/AI-ENG-CORE/code/week4/`](LLM/AI-ENG-CORE/code/week4/). It sends Python code and a report of the local machine to an LLM, compiles the C++ or Rust it returns, and compares the output and run time against the original. It works with cloud models and with local models through Ollama.
+3. **My notes** in [`LLM/AI-ENG-CORE/NOTES.md`](LLM/AI-ENG-CORE/NOTES.md). This is my own reference on how LLMs work: tokenization, context windows, quantization, embeddings, RAG, and more. It is the best view of how I think through a new subject.
 
 ## How I work
 
 A few habits you will see across the repository:
 
 - **I build it, then I break it.** For the infrastructure work, I changed a VM by hand to see how OpenTofu reports drift, rebooted a server to find out which services come back, and pushed broken code to watch the pipeline stop it.
-- **I keep secrets and private details out of git.** API keys live in local `.env` files, and only [`.env.example`](LLM-UDY/AI-ENG-CORE/.env.example) is committed. OpenTofu's real values and state stay on my machine, with a [`terraform.tfvars.example`](OPENTOFU/terraform.tfvars.example) to show what is needed. Passwords that Ansible uses are in an encrypted Ansible Vault file that is not in this repository.
+- **I keep secrets and private details out of git.** API keys live in local `.env` files, and only [`.env.example`](LLM/AI-ENG-CORE/.env.example) is committed. OpenTofu's real values and state stay on my machine, with a [`terraform.tfvars.example`](OPENTOFU/terraform.tfvars.example) to show what is needed. Passwords that Ansible uses are in an encrypted Ansible Vault file that is not in this repository.
 - **I run things on my own machines.** The servers are Proxmox VMs at home. The LLM course I follow is built around Google Colab, and I adapted the exercises to run locally on Apple Silicon (MPS), NVIDIA (CUDA), or CPU, with a locked `uv` environment so the setup is reproducible.
-- **I write down what I learn.** Every LLM script has a line-by-line guide in [`code-docs/`](LLM-UDY/AI-ENG-CORE/code-docs/), and the Python chapters each have a notes file. A Cursor rule in the project keeps the guides in step with the code.
+- **I write down what I learn.** Every LLM script has a line-by-line guide in [`code-docs/`](LLM/AI-ENG-CORE/code-docs/), and the Python chapters each have a notes file. A Cursor rule in the project keeps the guides in step with the code.
 - **I make the exercises my own.** The RAG knowledge base is a company I made up (T-REX RIDERS), not the course's sample data, so I had to build and debug the pipeline against content I wrote myself.
 
 ## Repository layout
@@ -49,7 +50,8 @@ learning-lab/
 ├── OPENTOFU/              Proxmox VMs as code: provider, variables, one file per VM
 ├── ANSIBLE/               Playbooks: web server with Keycloak and a runner, and GitLab
 ├── .gitlab-ci.yml         Pipeline: OpenTofu checks and a secret scan
-├── LLM-UDY/AI-ENG-CORE/   LLM engineering: code, line-by-line docs, notes
+├── LLM/LOCAL-AI/          Notes and a script for calling my own model server
+├── LLM/AI-ENG-CORE/   LLM engineering: code, line-by-line docs, notes
 │   ├── code/              Runnable scripts, grouped by course week (3 to 5)
 │   ├── code-docs/         One guide per script
 │   ├── local_helpers/     Device selection (cuda / mps / cpu)

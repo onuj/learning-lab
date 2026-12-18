@@ -241,7 +241,7 @@ cpp_run.click(fn=compile_and_run, inputs=[cpp], outputs=[cpp_out])
 
 ```bash
 ollama serve   # if needed
-cd LLM-UDY/AI-ENG-CORE/code/week4
+cd LLM/AI-ENG-CORE/code/week4
 # Install Rust: https://rustup.rs — then fix compile_command for your PATH
 uv run python week4_5-rust-open.py
 ```

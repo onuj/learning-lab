@@ -15,7 +15,7 @@ This is the **Gradio chat UI** for the week 5 RAG assistant. It does not build t
 **Run from:** `code/week5/`:
 
 ```bash
-cd LLM-UDY/AI-ENG-CORE/code/week5
+cd LLM/AI-ENG-CORE/code/week5
 uv run python implementation/ingest.py   # once (or when docs change)
 uv run python app.py
 ```

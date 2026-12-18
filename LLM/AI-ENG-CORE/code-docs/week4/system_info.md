@@ -255,7 +255,7 @@ from system_info import retrieve_system_info, rust_toolchain_info
 Run:
 
 ```bash
-cd LLM-UDY/AI-ENG-CORE
+cd LLM/AI-ENG-CORE
 uv run python code/week4/week4_3-cpp.py
 ```
 

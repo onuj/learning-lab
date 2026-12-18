@@ -14,7 +14,7 @@ This script builds a **full RAG data pipeline** for the T-REX RIDERS knowledge b
 **Run from:** `code/week5/`:
 
 ```bash
-cd LLM-UDY/AI-ENG-CORE/code/week5
+cd LLM/AI-ENG-CORE/code/week5
 uv run python week5_2-langchain.py
 ```
 

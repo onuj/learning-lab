@@ -13,7 +13,7 @@ The program:
 **Compile and run** (from `code/week4/`):
 
 ```bash
-cd LLM-UDY/AI-ENG-CORE/code/week4
+cd LLM/AI-ENG-CORE/code/week4
 clang++ main.cpp -o main
 ./main
 ```

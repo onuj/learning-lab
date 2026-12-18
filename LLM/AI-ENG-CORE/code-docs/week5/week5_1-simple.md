@@ -39,7 +39,7 @@ This is a deliberately **simple** version — keyword matching instead of vector
 **Run from:** `code/week5/` (so `knowledge-base/` paths resolve correctly):
 
 ```bash
-cd LLM-UDY/AI-ENG-CORE/code/week5
+cd LLM/AI-ENG-CORE/code/week5
 uv run python week5_1-simple.py
 ```
 

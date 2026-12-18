@@ -1,0 +1,10 @@
+{
+  "model": "qwen3.6",
+  "messages": [
+    {"role": "system", "content": "You extract events from school emails. Reply with JSON only, in this shape: {\"event\": string, \"date\": \"YYYY-MM-DD\", \"time\": string or null}. Today is 2026-12-17."},
+    {"role": "user", "content": "Hi parents! Quick reminder that the winter concert is next Tuesday at 6:30pm in the gym. Please arrive 15 minutes early."}
+  ],
+  "max_tokens": 2000,
+  "temperature": 0,
+  "chat_template_kwargs": {"enable_thinking": false}
+}

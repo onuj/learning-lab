@@ -15,7 +15,7 @@ __pycache__/
 
 # Generated artifacts
 **/vector_db/
-LLM-UDY/AI-ENG-CORE/code/week3/*.png
-LLM-UDY/AI-ENG-CORE/code/week3/*.wav
-LLM-UDY/AI-ENG-CORE/code/week3/*.mp3
-LLM-UDY/AI-ENG-CORE/code/week4/main
+LLM/AI-ENG-CORE/code/week3/*.png
+LLM/AI-ENG-CORE/code/week3/*.wav
+LLM/AI-ENG-CORE/code/week3/*.mp3
+LLM/AI-ENG-CORE/code/week4/main

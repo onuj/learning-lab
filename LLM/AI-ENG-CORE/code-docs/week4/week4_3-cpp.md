@@ -290,7 +290,7 @@ def compile_and_run():
 ## How to run
 
 ```bash
-cd LLM-UDY/AI-ENG-CORE
+cd LLM/AI-ENG-CORE
 # Ensure OPENAI_API_KEY in .env and clang++ installed (Xcode CLT on Mac)
 uv run python code/week4/week4_3-cpp.py
 ```

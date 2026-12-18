@@ -234,7 +234,7 @@ compile_and_run()
 ```bash
 # Terminal 1: ollama serve (if not already running)
 # Terminal 2:
-cd LLM-UDY/AI-ENG-CORE/code/week4
+cd LLM/AI-ENG-CORE/code/week4
 uv run python week4_4-cpp-open.py
 ```
 

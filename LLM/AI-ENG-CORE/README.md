@@ -30,7 +30,7 @@ The week 5 knowledge base in [`code/week5/knowledge-base/`](code/week5/knowledge
 You need Python 3.11 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
-cd LLM-UDY/AI-ENG-CORE
+cd LLM/AI-ENG-CORE
 uv sync
 cp .env.example .env    # add only the keys an exercise needs
 uv run python scripts/check_setup.py

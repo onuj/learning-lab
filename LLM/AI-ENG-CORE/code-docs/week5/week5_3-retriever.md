@@ -17,7 +17,7 @@ You do **not** load markdown files here. You reopen the saved **Chroma** folder 
 **Run from:** `code/week5/` (so it finds `vector_db/`):
 
 ```bash
-cd LLM-UDY/AI-ENG-CORE/code/week5
+cd LLM/AI-ENG-CORE/code/week5
 uv run python week5_2-langchain.py   # once, to build the database
 uv run python week5_3-retriever.py   # then this chat app
 ```
