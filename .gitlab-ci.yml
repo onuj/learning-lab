@@ -11,3 +11,13 @@ tofu-validate:
     - tofu fmt -check -diff
     - tofu init -backend=false
     - tofu validate
+
+secret-scan:
+  stage: check
+  image:
+    name: ghcr.io/gitleaks/gitleaks:v8.30.1
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: 0
+  script:
+    - gitleaks git . --redact --verbose
