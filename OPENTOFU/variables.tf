@@ -27,3 +27,8 @@ variable "gitlab_vm_address" {
   type        = string
   description = "IP for GitLab"
 }
+
+variable "llm_vm_address" {
+  type        = string
+  description = "IP for llm vm"
+}
