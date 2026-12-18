@@ -1,0 +1,24 @@
+---
+- name: Set up the LLM server
+  hosts: llm
+  become: true
+  tasks:
+    - name: Check if reboot needed
+      ansible.builtin.command: dnf needs-restarting -r
+      register: reboot_check
+      changed_when: false
+      failed_when: reboot_check.rc not in [0,1]
+
+    - name: Reboot if needed
+      ansible.builtin.reboot:
+      when: reboot_check.rc == 1
+
+    - name: Install build tools
+      ansible.builtin.dnf:
+        name:
+          - git
+          - cmake
+          - gcc-c++
+          - make
+          - libcurl-devel
+        state: present
