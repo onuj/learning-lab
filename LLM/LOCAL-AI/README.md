@@ -20,7 +20,7 @@ When interacting with the API, the finished reason of the model's response was d
 `"finish_reason": "length"`
 
 Once I set the token ceiling higher, it was able to finish the reasoning and stop due to completion:  
-`"finish_reason": "length"`
+`"finish_reason": "stop"`
 
 Users can remove the reasoning, but only in models that support it. By adding the `"chat_template_kwargs": {"enable_thinking": false},` option, the reponse was much quicker and used way less tokens.
 
@@ -52,7 +52,7 @@ There are more than one role for the model:
 
 1. system: informs model what to do, format, refuse, etc.
 2. user: the human that asks the question or provides data
-3. assitant: the model's replies and sent back so it remembers (RAG)
+3. assitant: the model's replies and sent back so it "remembers"
 
 Example of adding a system role:
 ```json
