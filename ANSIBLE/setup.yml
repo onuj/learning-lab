@@ -64,3 +64,19 @@
         name: 
           - gitlab-runner
         state: present
+
+    - name: Run Open WebUI
+      community.docker.docker_container:
+        name: open-webui
+        image: ghcr.io/open-webui/open-webui:v0.14.3
+        env:
+          OPENAI_API_BASE_URL: "http://{{ hostvars['llm01'].ansible_host }}:8080/v1"
+          OPENAI_API_KEY: "{{ llm_api_key }}"
+          ENABLE_OLLAMA_API: "false"
+        ports:
+          - "3000:8080"
+        volumes:
+          - open-webui:/app/backend/data
+        restart_policy: unless-stopped
+        state: started
+      no_log: true
