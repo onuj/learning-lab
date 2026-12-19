@@ -1,0 +1,6 @@
+---
+# Versions and network ranges for the cluster. Change them here only.
+k8s_minor: "1.37"
+k8s_version: "1.37.4"
+pod_cidr: "10.244.0.0/16"
+calico_version: "v3.33.1"
