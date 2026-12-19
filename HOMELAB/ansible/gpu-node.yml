@@ -1,0 +1,231 @@
+---
+# Prepares an Ubuntu 24.04 machine with an NVIDIA GPU, joins it to the cluster,
+# then installs the NVIDIA device plugin so pods can request nvidia.com/gpu.
+# Run:  ansible-playbook -i inventory.ini gpu-node.yml -K
+
+- name: Prepare the GPU worker
+  hosts: gpu_workers
+  become: true
+  vars_files:
+    - vars.yml
+  vars:
+    nvidia_driver: "580-server"
+  tasks:
+    # --- Identity -----------------------------------------------------------
+    - name: Set the hostname to the inventory name
+      ansible.builtin.hostname:
+        name: "{{ inventory_hostname }}"
+
+    - name: Make the hostname resolve locally
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^127\.0\.1\.1\s'
+        line: "127.0.1.1 {{ inventory_hostname }}"
+
+    # --- What kubelet and pod networking need ---------------------------------
+    - name: Check whether swap is on
+      ansible.builtin.command: swapon --noheadings
+      register: swap_check
+      changed_when: false
+
+    - name: Turn swap off now
+      ansible.builtin.command: swapoff -a
+      when: swap_check.stdout | length > 0
+
+    - name: Keep swap off after a reboot
+      ansible.builtin.replace:
+        path: /etc/fstab
+        regexp: '^([^#\n].*\sswap\s.*)$'
+        replace: '# \1'
+
+    - name: Turn the firewall off, to match the other nodes
+      community.general.ufw:
+        state: disabled
+
+    - name: Load kernel modules at boot
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/k8s.conf
+        content: |
+          overlay
+          br_netfilter
+        mode: "0644"
+
+    - name: Load kernel modules now
+      community.general.modprobe:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - overlay
+        - br_netfilter
+
+    - name: Let bridged pod traffic be filtered and routed
+      ansible.posix.sysctl:
+        name: "{{ item }}"
+        value: "1"
+        sysctl_file: /etc/sysctl.d/k8s.conf
+        state: present
+      loop:
+        - net.bridge.bridge-nf-call-iptables
+        - net.ipv4.ip_forward
+
+    # --- Package sources ------------------------------------------------------
+    - name: Remove repository files written by an earlier version of this playbook
+      ansible.builtin.file:
+        path: "/etc/apt/sources.list.d/{{ item }}.list"
+        state: absent
+      loop:
+        - docker
+        - kubernetes
+        - nvidia-container-toolkit
+
+    - name: Add the Docker repository, the source of containerd
+      ansible.builtin.deb822_repository:
+        name: docker
+        types: deb
+        uris: https://download.docker.com/linux/ubuntu
+        suites: "{{ ansible_facts['distribution_release'] }}"
+        components: stable
+        architectures: amd64
+        signed_by: https://download.docker.com/linux/ubuntu/gpg
+
+    - name: Add the Kubernetes repository
+      ansible.builtin.deb822_repository:
+        name: kubernetes
+        types: deb
+        uris: "https://pkgs.k8s.io/core:/stable:/v{{ k8s_minor }}/deb/"
+        suites: /
+        signed_by: "https://pkgs.k8s.io/core:/stable:/v{{ k8s_minor }}/deb/Release.key"
+
+    - name: Add the NVIDIA container toolkit repository
+      ansible.builtin.deb822_repository:
+        name: nvidia-container-toolkit
+        types: deb
+        uris: https://nvidia.github.io/libnvidia-container/stable/deb/amd64
+        suites: /
+        signed_by: https://nvidia.github.io/libnvidia-container/gpgkey
+
+    # --- NVIDIA driver --------------------------------------------------------
+    - name: Install the NVIDIA driver, using Ubuntu's signed kernel modules
+      ansible.builtin.apt:
+        name:
+          - "linux-modules-nvidia-{{ nvidia_driver }}-generic"
+          - "nvidia-headless-no-dkms-{{ nvidia_driver }}"
+          - "nvidia-utils-{{ nvidia_driver }}"
+        state: present
+        update_cache: true
+      register: driver_install
+
+    - name: Reboot so the NVIDIA driver replaces nouveau
+      ansible.builtin.reboot:
+      when: driver_install.changed
+
+    - name: Check that the driver sees the GPU
+      ansible.builtin.command: nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
+      register: gpu_check
+      changed_when: false
+
+    - name: Show the GPU
+      ansible.builtin.debug:
+        msg: "{{ gpu_check.stdout }}"
+
+    # --- Container runtime, with the NVIDIA hook ------------------------------
+    - name: Install containerd and the NVIDIA container toolkit
+      ansible.builtin.apt:
+        name:
+          - containerd.io
+          - nvidia-container-toolkit
+        state: present
+
+    - name: Check whether containerd already uses the systemd cgroup driver
+      ansible.builtin.command: grep -q "SystemdCgroup = true" /etc/containerd/config.toml
+      register: cgroup_check
+      changed_when: false
+      failed_when: cgroup_check.rc not in [0, 1, 2]
+
+    - name: Write containerd config with the systemd cgroup driver
+      ansible.builtin.shell: |
+        set -o pipefail
+        containerd config default | sed 's/SystemdCgroup = false/SystemdCgroup = true/' > /etc/containerd/config.toml
+      args:
+        executable: /bin/bash
+      when: cgroup_check.rc != 0
+      notify: Restart containerd
+
+    - name: Check whether containerd already knows the NVIDIA runtime
+      ansible.builtin.shell: containerd config dump | grep -q nvidia-container-runtime
+      register: nvidia_runtime_check
+      changed_when: false
+      failed_when: false
+
+    - name: Make the NVIDIA runtime containerd's default
+      ansible.builtin.command: nvidia-ctk runtime configure --runtime=containerd --set-as-default
+      when: nvidia_runtime_check.rc != 0
+      notify: Restart containerd
+
+    - name: Start and enable containerd
+      ansible.builtin.systemd_service:
+        name: containerd
+        state: started
+        enabled: true
+
+    - name: Apply the containerd config before joining
+      ansible.builtin.meta: flush_handlers
+
+    # --- Kubernetes -----------------------------------------------------------
+    - name: Install kubelet and kubeadm
+      ansible.builtin.apt:
+        name:
+          - "kubelet={{ k8s_version }}-*"
+          - "kubeadm={{ k8s_version }}-*"
+        state: present
+
+    - name: Hold the Kubernetes packages at this version
+      ansible.builtin.dpkg_selections:
+        name: "{{ item }}"
+        selection: hold
+      loop:
+        - kubelet
+        - kubeadm
+
+    - name: Check whether this node has already joined
+      ansible.builtin.stat:
+        path: /etc/kubernetes/kubelet.conf
+      register: kubelet_conf
+
+    - name: Ask the control plane for a join command
+      ansible.builtin.command: kubeadm token create --print-join-command
+      delegate_to: "{{ groups['control_plane'][0] }}"
+      register: join_command
+      changed_when: false
+      no_log: true
+      when: not kubelet_conf.stat.exists
+
+    - name: Run kubeadm join
+      ansible.builtin.command: "{{ join_command.stdout }}"
+      no_log: true
+      when: not kubelet_conf.stat.exists
+
+  handlers:
+    - name: Restart containerd
+      ansible.builtin.systemd_service:
+        name: containerd
+        state: restarted
+
+- name: Tell Kubernetes about the GPU
+  hosts: control_plane
+  become: true
+  vars:
+    kubectl: kubectl --kubeconfig /etc/kubernetes/admin.conf
+  tasks:
+    - name: Label the GPU nodes
+      ansible.builtin.command: "{{ kubectl }} label node {{ item }} nvidia.com/gpu.present=true --overwrite"
+      loop: "{{ groups['gpu_workers'] }}"
+      register: label_result
+      changed_when: "'not labeled' not in label_result.stdout"
+
+    - name: Install the NVIDIA device plugin on labelled nodes
+      ansible.builtin.command: "{{ kubectl }} apply -f -"
+      args:
+        stdin: "{{ lookup('ansible.builtin.file', '../kubernetes/nvidia-device-plugin.yml') }}"
+      register: plugin_apply
+      changed_when: "'created' in plugin_apply.stdout or 'configured' in plugin_apply.stdout"

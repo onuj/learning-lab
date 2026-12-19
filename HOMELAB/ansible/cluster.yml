@@ -1,0 +1,215 @@
+---
+# Builds a kubeadm cluster on Rocky Linux 10: one control plane, then workers.
+# Run:  ansible-playbook -i inventory.ini cluster.yml
+
+- name: Prepare every node
+  hosts: k8s
+  become: true
+  vars_files:
+    - vars.yml
+  tasks:
+    - name: Install the extra kernel modules, which include br_netfilter
+      ansible.builtin.dnf:
+        name: kernel-modules-extra
+        state: present
+
+    - name: Check if a reboot is needed, so the running kernel matches its modules
+      ansible.builtin.command: dnf needs-restarting -r
+      register: reboot_check
+      changed_when: false
+      failed_when: reboot_check.rc not in [0, 1]
+
+    - name: Reboot if needed
+      ansible.builtin.reboot:
+      when: reboot_check.rc == 1
+
+    - name: Load kernel modules at boot
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/k8s.conf
+        content: |
+          overlay
+          br_netfilter
+        mode: "0644"
+
+    - name: Load kernel modules now
+      community.general.modprobe:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - overlay
+        - br_netfilter
+
+    - name: Let bridged pod traffic be filtered and routed
+      ansible.posix.sysctl:
+        name: "{{ item }}"
+        value: "1"
+        sysctl_file: /etc/sysctl.d/k8s.conf
+        state: present
+      loop:
+        - net.bridge.bridge-nf-call-iptables
+        - net.ipv4.ip_forward
+
+    - name: Set SELinux to permissive, as the kubeadm install guide requires
+      ansible.posix.selinux:
+        policy: targeted
+        state: permissive
+
+    - name: Add Docker repository, the source of containerd
+      ansible.builtin.yum_repository:
+        name: docker-ce-stable
+        description: Docker CE Stable
+        baseurl: https://download.docker.com/linux/rhel/$releasever/$basearch/stable
+        gpgkey: https://download.docker.com/linux/rhel/gpg
+        gpgcheck: true
+
+    - name: Install containerd
+      ansible.builtin.dnf:
+        name: containerd.io
+        state: present
+
+    - name: Check whether containerd already uses the systemd cgroup driver
+      ansible.builtin.command: grep -q "SystemdCgroup = true" /etc/containerd/config.toml
+      register: cgroup_check
+      changed_when: false
+      failed_when: cgroup_check.rc not in [0, 1, 2]
+
+    - name: Write containerd config with the systemd cgroup driver
+      ansible.builtin.shell: |
+        set -o pipefail
+        containerd config default | sed 's/SystemdCgroup = false/SystemdCgroup = true/' > /etc/containerd/config.toml
+      when: cgroup_check.rc != 0
+      notify: Restart containerd
+
+    - name: Start and enable containerd
+      ansible.builtin.systemd_service:
+        name: containerd
+        state: started
+        enabled: true
+
+    - name: Apply the containerd config before Kubernetes is installed
+      ansible.builtin.meta: flush_handlers
+
+    - name: Add Kubernetes repository
+      ansible.builtin.yum_repository:
+        name: kubernetes
+        description: Kubernetes
+        baseurl: "https://pkgs.k8s.io/core:/stable:/v{{ k8s_minor }}/rpm/"
+        gpgkey: "https://pkgs.k8s.io/core:/stable:/v{{ k8s_minor }}/rpm/repodata/repomd.xml.key"
+        gpgcheck: true
+        exclude: kubelet kubeadm kubectl cri-tools kubernetes-cni
+
+    - name: Install kubelet, kubeadm and kubectl
+      ansible.builtin.dnf:
+        name:
+          - "kubelet-{{ k8s_version }}"
+          - "kubeadm-{{ k8s_version }}"
+          - "kubectl-{{ k8s_version }}"
+        state: present
+        disable_excludes: kubernetes
+
+    - name: Enable kubelet
+      ansible.builtin.systemd_service:
+        name: kubelet
+        enabled: true
+
+  handlers:
+    - name: Restart containerd
+      ansible.builtin.systemd_service:
+        name: containerd
+        state: restarted
+
+- name: Create the control plane
+  hosts: control_plane
+  become: true
+  vars_files:
+    - vars.yml
+  vars:
+    kubectl: kubectl --kubeconfig /etc/kubernetes/admin.conf
+  tasks:
+    - name: Check whether the cluster already exists
+      ansible.builtin.stat:
+        path: /etc/kubernetes/admin.conf
+      register: admin_conf
+
+    - name: Run kubeadm init
+      ansible.builtin.command: >
+        kubeadm init
+        --kubernetes-version v{{ k8s_version }}
+        --pod-network-cidr {{ pod_cidr }}
+      when: not admin_conf.stat.exists
+
+    - name: Create the kubeconfig folder for the login user
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user }}/.kube"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0700"
+
+    - name: Give the login user a kubeconfig
+      ansible.builtin.copy:
+        src: /etc/kubernetes/admin.conf
+        dest: "/home/{{ ansible_user }}/.kube/config"
+        remote_src: true
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0600"
+
+    - name: Check whether Calico is already installed
+      ansible.builtin.command: "{{ kubectl }} get namespace tigera-operator"
+      register: calico_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install the Calico operator
+      ansible.builtin.command: "{{ kubectl }} create -f https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/{{ item }}"
+      loop:
+        - operator-crds.yaml
+        - tigera-operator.yaml
+      when: calico_check.rc != 0
+
+    - name: Tell Calico which pod network to use
+      ansible.builtin.command: "{{ kubectl }} apply -f -"
+      args:
+        stdin: |
+          apiVersion: operator.tigera.io/v1
+          kind: Installation
+          metadata:
+            name: default
+          spec:
+            calicoNetwork:
+              ipPools:
+                - name: default-ipv4-ippool
+                  blockSize: 26
+                  cidr: {{ pod_cidr }}
+                  encapsulation: VXLANCrossSubnet
+                  natOutgoing: Enabled
+                  nodeSelector: all()
+          ---
+          apiVersion: operator.tigera.io/v1
+          kind: APIServer
+          metadata:
+            name: default
+          spec: {}
+      register: calico_apply
+      changed_when: "'created' in calico_apply.stdout or 'configured' in calico_apply.stdout"
+
+    - name: Create a join command for the workers
+      ansible.builtin.command: kubeadm token create --print-join-command
+      register: join_command
+      changed_when: false
+      no_log: true
+
+- name: Join the workers
+  hosts: workers
+  become: true
+  tasks:
+    - name: Check whether this node has already joined
+      ansible.builtin.stat:
+        path: /etc/kubernetes/kubelet.conf
+      register: kubelet_conf
+
+    - name: Run kubeadm join
+      ansible.builtin.command: "{{ hostvars[groups['control_plane'][0]].join_command.stdout }}"
+      when: not kubelet_conf.stat.exists
+      no_log: true

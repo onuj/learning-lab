@@ -1,0 +1,11 @@
+proxmox_endpoint    = "https://pve-prod.example.com:8006/"
+proxmox_node        = "pve-prod"
+vm_gateway          = "192.0.2.1"
+vm_username         = "labuser"
+ssh_public_key_file = "~/.ssh/id_ed25519.pub"
+
+k8s_nodes = {
+  k8s-cp01 = { vm_id = 301, address = "192.0.2.21/24" }
+  k8s-w01  = { vm_id = 302, address = "192.0.2.22/24" }
+  k8s-w02  = { vm_id = 303, address = "192.0.2.23/24" }
+}
