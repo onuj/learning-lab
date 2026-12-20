@@ -65,6 +65,10 @@
           - gitlab-runner
         state: present
 
+    - name: Create web network
+      community.docker.docker_network:
+        name: web
+
     - name: Run Open WebUI
       community.docker.docker_container:
         name: open-webui
@@ -73,10 +77,41 @@
           OPENAI_API_BASE_URL: "http://{{ hostvars['llm01'].ansible_host }}:8080/v1"
           OPENAI_API_KEY: "{{ llm_api_key }}"
           ENABLE_OLLAMA_API: "false"
+        networks:
+          - name: web
         ports:
-          - "3000:8080"
+          - "127.0.0.1:3000:8080"
         volumes:
           - open-webui:/app/backend/data
         restart_policy: unless-stopped
         state: started
       no_log: true
+
+    - name: Create the Caddy config folder
+      ansible.builtin.file:
+        path: /etc/caddy
+        state: directory
+        mode: "0755"
+
+    - name: Write the Caddyfile
+      ansible.builtin.template:
+        src: templates/Caddyfile.j2
+        dest: /etc/caddy/Caddyfile
+        mode: "0644"
+      register: caddyfile
+
+    - name: Run Caddy
+      community.docker.docker_container:
+        name: caddy
+        image: caddy:2.11.9
+        networks:
+          - name: web
+        ports:
+          - "80:80"
+          - "443:443"
+        volumes:
+          - /etc/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+          - caddy_data:/data
+        restart_policy: unless-stopped
+        restart: "{{ caddyfile.changed }}"
+        state: started
