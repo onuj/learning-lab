@@ -1,5 +1,6 @@
 stages:
   - check
+  - publish
 
 tofu-validate:
   stage: check
@@ -21,3 +22,14 @@ secret-scan:
     GIT_DEPTH: 0
   script:
     - gitleaks git . --redact --verbose
+
+publish-github:
+  stage: publish
+  image: alpine:3
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    GIT_DEPTH: 0
+  script:
+    - apk add --no-cache git
+    - git push "https://onuj:${GITHUB_TOKEN}@github.com/onuj/learning-lab.git" "HEAD:refs/heads/main"
