@@ -20,6 +20,7 @@ secret-scan:
     entrypoint: [""]
   variables:
     GIT_DEPTH: 0
+    GIT_STRATGEY: clone
   script:
     - gitleaks git . --redact --verbose
 
