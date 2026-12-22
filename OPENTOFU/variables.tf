@@ -32,3 +32,8 @@ variable "llm_vm_address" {
   type        = string
   description = "IP for llm vm"
 }
+
+variable "ai_vm_address" {
+  type        = string
+  description = "IP for the AI server"
+}

@@ -3,6 +3,7 @@ resource "proxmox_virtual_environment_vm" "llm01" {
   node_name       = var.proxmox_node
   vm_id           = 203
   stop_on_destroy = true
+  started         = false
 
   clone {
     vm_id = 9001
