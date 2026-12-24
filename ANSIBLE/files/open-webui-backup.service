@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up Open WebUI
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/backup.sh
