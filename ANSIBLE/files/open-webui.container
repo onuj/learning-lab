@@ -1,0 +1,17 @@
+[Unit]
+Description=Open WebUI
+
+[Container]
+Image=ghcr.io/open-webui/open-webui:v0.14.3
+ContainerName=open-webui
+EnvironmentFile=%h/.config/open-webui/open-webui.env
+EnvironmentFile=%h/.config/open-webui/secrets.env
+Network=pasta:--map-host-loopback=169.254.1.3
+PublishPort=3000:8080
+Volume=open-webui-data:/app/backend/data
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

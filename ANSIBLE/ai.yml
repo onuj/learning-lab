@@ -1,0 +1,278 @@
+---
+- name: Set up the AI server
+  hosts: ai
+  become: true
+  tasks:
+    - name: Create llama group
+      ansible.builtin.group:
+        name: llama
+        system: true
+
+    - name: Create llama service account
+      ansible.builtin.user:
+        name: llama
+        group: llama
+        system: true
+        create_home: false
+        shell: /usr/sbin/nologin
+
+    - name: Install LVM tools
+      ansible.builtin.dnf:
+        name: lvm2
+        state: present
+
+    - name: Create the models volume group
+      community.general.lvg:
+        vg: vg_models
+        pvs: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
+
+    - name: Create the models volume
+      community.general.lvol:
+        vg: vg_models
+        lv: lv_models
+        size: 20g
+
+    - name: Format the models
+      community.general.filesystem:
+        dev: /dev/vg_models/lv_models
+        fstype: xfs
+
+    - name: Mount the models volume
+      ansible.posix.mount:
+        path: /srv/models
+        src: /dev/vg_models/lv_models
+        fstype: xfs
+        opts: defaults,nodev,nosuid,noexec
+        state: mounted
+
+    - name: Set readers on models
+      ansible.builtin.file:
+        path: /srv/models
+        state: directory
+        owner: root
+        group: llama
+        mode: "0750"
+        setype: _default
+
+    - name: Install the library Llama needs
+      ansible.builtin.dnf:
+        name: libgomp
+        state: present
+
+    - name: Install the Llama program
+      ansible.builtin.copy:
+        src: llama-server-v1.2.0
+        dest: /usr/local/bin/llama-server
+        owner: root
+        group: root
+        mode: "0755"
+      notify: Restart Llama
+
+    - name: Download the model
+      ansible.builtin.get_url:
+        url: https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf
+        dest: /srv/models/llama-3.2-3b-q4.gguf
+        checksum: sha256:6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff
+        owner: root
+        group: llama
+        mode: "0640"
+
+    - name: Create the Llama settings folder
+      ansible.builtin.file:
+        path: /etc/llama
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write the Llama settings
+      ansible.builtin.copy:
+        dest: /etc/llama/llama.env
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          LLAMA_ARG_MODEL=/srv/models/llama-3.2-3b-q4.gguf
+          LLAMA_ARG_ALIAS=llama-3.2-3b
+          LLAMA_ARG_HOST=127.0.0.1
+          LLAMA_ARG_PORT=8080
+          LLAMA_ARG_CTX_SIZE=8192
+          LLAMA_ARG_N_PARALLEL=1
+          LLAMA_ARG_THREADS=4
+      notify: Restart Llama
+
+    - name: Write the Llama key
+      ansible.builtin.copy:
+        dest: /etc/llama/secrets.env
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          LLAMA_API_KEY={{ llama_api_key }}
+      no_log: true
+      notify: Restart Llama
+
+    - name: Install the Llama service
+      ansible.builtin.copy:
+        src: llama-server.service
+        dest: /etc/systemd/system/llama-server.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart Llama
+
+    - name: Start Llama now and at boot
+      ansible.builtin.systemd_service:
+        name: llama-server
+        state: started
+        enabled: true
+        daemon_reload: true
+
+    - name: Install the firewall
+      ansible.builtin.dnf:
+        name: firewalld
+        state: present
+
+    - name: Start the firewall now and at boot
+      ansible.builtin.systemd_service:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: Open the Open WebUI port
+      ansible.posix.firewalld:
+        port: 3000/tcp
+        state: enabled
+        permanent: true
+        immediate: true
+
+    - name: Close services we don't use
+      ansible.posix.firewalld:
+        service: "{{ item }}"
+        state: disabled
+        permanent: true
+        immediate: true
+      loop:
+        - cockpit
+        - dhcpv6-client
+
+    - name: Turn off Cockpit
+      ansible.builtin.systemd_service:
+        name: cockpit.socket
+        state: stopped
+        enabled: false
+
+    - name: Install Podman
+      ansible.builtin.dnf:
+        name: podman
+        state: present
+
+    - name: Create the Open WebUI account
+      ansible.builtin.user:
+        name: openwebui
+        shell: /bin/bash
+      register: owui
+
+    - name: Let its services run without a login
+      ansible.builtin.command: loginctl enable-linger openwebui
+      args:
+        creates: /var/lib/systemd/linger/openwebui
+
+    - name: Create the Open WebUI folders
+      ansible.builtin.file:
+        path: "/home/openwebui/{{ item.path }}"
+        state: directory
+        owner: openwebui
+        group: openwebui
+        mode: "{{ item.mode }}"
+      loop:
+        - { path: .config, mode: "0700" }
+        - { path: .config/open-webui, mode: "0755" }
+        - { path: .config/containers, mode: "0755" }
+        - { path: .config/containers/systemd, mode: "0755" }
+        - { path: .config/systemd, mode: "0755" }
+        - { path: .config/systemd/user, mode: "0755" }
+        - { path: backups, mode: "0700" }
+
+    - name: Download the Open WebUI image
+      containers.podman.podman_image:
+        name: ghcr.io/open-webui/open-webui:v0.14.3
+      become_user: openwebui
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ owui.uid }}"
+
+    - name: Install the Open WebUI files
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "/home/openwebui/{{ item.dest }}"
+        owner: openwebui
+        group: openwebui
+        mode: "0644"
+      loop:
+        - { src: open-webui.container, dest: .config/containers/systemd/ }
+        - { src: open-webui-backup.service, dest: .config/systemd/user/ }
+        - { src: open-webui-backup.timer, dest: .config/systemd/user/ }
+        - { src: backup.sh, dest: "" }
+      notify: Restart Open WebUI
+
+    - name: Write the Open WebUI settings
+      ansible.builtin.copy:
+        dest: /home/openwebui/.config/open-webui/open-webui.env
+        owner: openwebui
+        group: openwebui
+        mode: "0644"
+        content: |
+          WEBUI_URL=http://{{ ansible_host }}:3000
+          CORS_ALLOW_ORIGIN=http://{{ ansible_host }}:3000
+          OPENAI_API_BASE_URL=http://169.254.1.3:8080/v1
+          ENABLE_OLLAMA_API=false
+          DEFAULT_USER_ROLE=pending
+      notify: Restart Open WebUI
+
+    - name: Write the Open WebUI secrets
+      ansible.builtin.copy:
+        dest: /home/openwebui/.config/open-webui/secrets.env
+        owner: openwebui
+        group: openwebui
+        mode: "0600"
+        content: |
+          OPENAI_API_KEY={{ llama_api_key }}
+          WEBUI_SECRET_KEY={{ webui_secret_key }}
+      no_log: true
+      notify: Restart Open WebUI
+
+    - name: Start Open WebUI
+      ansible.builtin.systemd_service:
+        name: open-webui
+        state: started
+        scope: user
+        daemon_reload: true
+      become_user: openwebui
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ owui.uid }}"
+
+    - name: Start the nightly backup timer
+      ansible.builtin.systemd_service:
+        name: open-webui-backup.timer
+        state: started
+        enabled: true
+        scope: user
+      become_user: openwebui
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ owui.uid }}"
+  handlers:
+    - name: Restart Llama
+      ansible.builtin.systemd_service:
+        name: llama-server
+        state: restarted
+        daemon_reload: true
+
+    - name: Restart Open WebUI
+      ansible.builtin.systemd_service:
+        name: open-webui
+        state: restarted
+        scope: user
+        daemon_reload: true
+      become_user: openwebui
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ owui.uid }}"
