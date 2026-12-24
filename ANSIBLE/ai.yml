@@ -1,0 +1,68 @@
+---
+- name: Set up the AI server
+  hosts: ai
+  become: true
+  tasks:
+    - name: Create llama group
+      ansible.builtin.group:
+        name: llama
+        system: true
+
+    - name: Create llama service account
+      ansible.builtin.user:
+        name: llama
+        group: llama
+        system: true
+        create_home: false
+        shell: /usr/sbin/nologin
+
+    - name: Install LVM tools
+      ansible.builtin.dnf:
+        name: lvm2
+        state: present
+
+    - name: Create the models volume group
+      community.general.lvg:
+        vg: vg_models
+        pvs: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
+
+    - name: Create the models volume
+      community.general.lvol:
+        vg: vg_models
+        lv: lv_models
+        size: 20g
+
+    - name: Format the models
+      community.general.filesystem:
+        dev: /dev/vg_models/lv_models
+        fstype: xfs
+
+    - name: Mount the models volume
+      ansible.posix.mount:
+        path: /srv/models
+        src: /dev/vg_models/lv_models
+        fstype: xfs
+        opts: defaults,nodev,nosuid,noexec
+        state: mounted
+
+    - name: Set readers on models
+      ansible.builtin.file:
+        path: /srv/models
+        state: directory
+        owner: root
+        group: llama
+        mode: "0750"
+        setype: _default
+
+    - name: Install the library Llama needs
+      ansible.builtin.dnf:
+        name: libgomp
+        state: present
+
+    - name: Install the Llama program
+      ansible.builtin.copy:
+        src: llama-server-v1.2.0
+        dest: /usr/local/bin/llama-server
+        owner: root
+        group: root
+        mode: "0755"
