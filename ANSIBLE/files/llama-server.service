@@ -1,0 +1,20 @@
+[Unit]
+Description=llama.cpp model server
+After=network.target
+RequiresMountsFor=/srv/models
+
+[Service]
+User=llama
+Group=llama
+EnvironmentFile=/etc/llama/llama.env
+EnvironmentFile=/etc/llama/secrets.env
+ExecStart=/usr/local/bin/llama-server
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

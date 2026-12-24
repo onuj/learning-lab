@@ -66,3 +66,104 @@
         owner: root
         group: root
         mode: "0755"
+      notify: Restart Llama
+
+    - name: Download the model
+      ansible.builtin.get_url:
+        url: https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf
+        dest: /srv/models/llama-3.2-3b-q4.gguf
+        checksum: sha256:6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff
+        owner: root
+        group: llama
+        mode: "0640"
+
+    - name: Create the Llama settings folder
+      ansible.builtin.file:
+        path: /etc/llama
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write the Llama settings
+      ansible.builtin.copy:
+        dest: /etc/llama/llama.env
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          LLAMA_ARG_MODEL=/srv/models/llama-3.2-3b-q4.gguf
+          LLAMA_ARG_ALIAS=llama-3.2-3b
+          LLAMA_ARG_HOST=127.0.0.1
+          LLAMA_ARG_PORT=8080
+          LLAMA_ARG_CTX_SIZE=8192
+          LLAMA_ARG_N_PARALLEL=1
+          LLAMA_ARG_THREADS=4
+      notify: Restart Llama
+
+    - name: Write the Llama key
+      ansible.builtin.copy:
+        dest: /etc/llama/secrets.env
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          LLAMA_API_KEY={{ llama_api_key }}
+      no_log: true
+      notify: Restart Llama
+
+    - name: Install the Llama service
+      ansible.builtin.copy:
+        src: llama-server.service
+        dest: /etc/systemd/system/llama-server.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart Llama
+
+    - name: Start Llama now and at boot
+      ansible.builtin.systemd_service:
+        name: llama-server
+        state: started
+        enabled: true
+        daemon_reload: true
+
+    - name: Install the firewall
+      ansible.builtin.dnf:
+        name: firewalld
+        state: present
+
+    - name: Start the firewall now and at boot
+      ansible.builtin.systemd_service:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: Open the Open WebUI port
+      ansible.posix.firewalld:
+        port: 3000/tcp
+        state: enabled
+        permanent: true
+        immediate: true
+
+    - name: Close services we don't use
+      ansible.posix.firewalld:
+        service: "{{ item }}"
+        state: disabled
+        permanent: true
+        immediate: true
+      loop:
+        - cockpit
+        - dhcpv6-client
+
+    - name: Turn off Cockpit
+      ansible.builtin.systemd_service:
+        name: cockpit.socket
+        state: stopped
+        enabled: false
+  handlers:
+    - name: Restart Llama
+      ansible.builtin.systemd_service:
+        name: llama-server
+        state: restarted
+        daemon_reload: true
