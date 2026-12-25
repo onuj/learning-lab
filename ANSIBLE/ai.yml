@@ -30,7 +30,8 @@
       community.general.lvol:
         vg: vg_models
         lv: lv_models
-        size: 20g
+        size: 25g
+        resizefs: true
 
     - name: Format the models
       community.general.filesystem:
